@@ -41,7 +41,7 @@ export default function MapViewControls({
       </div>
 
       <div className="map-command-row map-command-row--reset">
-        <Button variant="light" onPress={onResetMapView} className="map-reset-button" startContent={<i className="ti ti-rotate-ccw" aria-hidden="true" />}>Reset view</Button>
+        <Button variant="ghost" onPress={onResetMapView} className="map-reset-button"><i className="ti ti-rotate" aria-hidden="true" /> Reset view</Button>
         <p>Returns pan, zoom, tilt, and rotation to the default.</p>
       </div>
 

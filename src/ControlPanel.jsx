@@ -61,9 +61,11 @@ export default function ControlPanel({
                         <span className="adjust-label">No smoothing</span>
                         <small>Use the raw radius without adaptive floors.</small>
                       </div>
-                      <Switch isSelected={noSmoothing} onValueChange={(value) => { onChange('noSmoothing', value); if (!value && radius < 2) onChange('radius', 2) }} size="sm" color="warning" aria-label="No smoothing" />
+                      <Switch isSelected={noSmoothing} onChange={(value) => { onChange('noSmoothing', value); if (!value && radius < 2) onChange('radius', 2) }} className="dataorbit-switch" aria-label="No smoothing">
+                        <Switch.Control><Switch.Thumb /></Switch.Control>
+                      </Switch>
                     </div>
-                    <SliderRow label="Smoothing radius" hint={smoothingHint} min={noSmoothing ? 1 : 2} max={80} step={0.5} value={radius} onChange={(value) => onChange('radius', value)} fmt={(value) => value.toFixed(1)} unit="px" disabled={noSmoothing} endpoints={['1', '80']} />
+                    <SliderRow label="Smoothing radius" hint={smoothingHint} min={noSmoothing ? 1 : 2} max={80} step={0.5} value={radius} onChange={(value) => onChange('radius', value)} fmt={(value) => value.toFixed(1)} unit="px" disabled={noSmoothing} endpoints={[noSmoothing ? '1' : '2', '80']} />
                     <SliderRow label="Detail boost" hint={detailHint} min={0} max={1} step={0.05} value={detailBoost} onChange={(value) => onChange('detailBoost', value)} fmt={(value) => value.toFixed(2)} disabled={noSmoothing} endpoints={['0', '1']} />
                   </>
                 ) : null}

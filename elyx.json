@@ -1,0 +1,22 @@
+{
+  "baseAppearance": "dark",
+  "assets": {
+    "include": [
+      "design/assets",
+      "public",
+      "src/assets"
+    ]
+  },
+  "code": {
+    "include": [
+      "src/Legend.jsx",
+      "src/UploadPanel.jsx",
+      "src/MapViewControls.jsx",
+      "src/ControlPanel.jsx",
+      "src/CommandDrawer.jsx"
+    ]
+  },
+  "git": {
+    "flow": "relaxed"
+  }
+}

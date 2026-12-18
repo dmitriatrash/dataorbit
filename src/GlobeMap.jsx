@@ -197,7 +197,7 @@ export default function GlobeMap({
     })
 
     map.addControl(new maplibregl.NavigationControl({ visualizePitch:true }), 'bottom-right')
-    map.addControl(new maplibregl.AttributionControl({ compact:true }),       'bottom-right')
+    map.addControl(new maplibregl.AttributionControl({ compact:true }),       'bottom-left')
 
     map.on('load', () => {
       loadedRef.current = true

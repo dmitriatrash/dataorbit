@@ -1,5 +1,6 @@
 import { useCallback, useId, useRef, useState } from 'react'
 import { Button, Spinner } from '@heroui/react'
+import { GlassButton } from './components/liquid-glass/glass-button'
 import { parseNetcdfUrl } from './netcdfUrl'
 
 export default function UploadPanel({ status, meta, error, parsingFileName, onFile, onVariableChange, onReset }) {
@@ -82,6 +83,7 @@ export default function UploadPanel({ status, meta, error, parsingFileName, onFi
       className="dataorbit-file-input"
       type="file"
       accept=".nc,.nc4,.netcdf"
+      tabIndex={-1}
       onChange={handleInput}
     />
   )
@@ -91,7 +93,7 @@ export default function UploadPanel({ status, meta, error, parsingFileName, onFi
       <div className="dataset-panel dataset-panel--ready">
         <div className="dataset-file-row">
           <span className="dataset-file-row__label">Loaded file</span>
-          <Button size="sm" variant="light" onPress={onReset} className="drawer-quiet-button">Replace</Button>
+          <Button size="sm" variant="ghost" onPress={onReset} className="drawer-quiet-button">Replace</Button>
         </div>
         <p className="dataset-file-name" title={meta.fileName}>{meta.fileName}</p>
         {meta.availableVariables?.length > 1 ? (
@@ -125,7 +127,7 @@ export default function UploadPanel({ status, meta, error, parsingFileName, onFi
   if (status === 'parsing') {
     return (
       <div className="dataset-state dataset-state--parsing" role="status" aria-live="polite" aria-busy="true">
-        <Spinner size="sm" color="warning" />
+        <Spinner size="sm" color="accent" className="dataorbit-spinner" />
         <div>
           <strong>Reading variables and sampling the grid.</strong>
           {parsingFileName ? <p title={parsingFileName}>{parsingFileName}</p> : null}
@@ -137,11 +139,10 @@ export default function UploadPanel({ status, meta, error, parsingFileName, onFi
   if (status === 'error') {
     return (
       <div className="dataset-state dataset-state--error" role="alert">
-        <p className="dataset-state__error-title">Couldn’t read file</p>
         <p className="dataset-state__error-copy">{error}</p>
         <div className="dataset-state__actions">
-          <Button size="sm" color="danger" variant="flat" onPress={openPicker}>Choose another file</Button>
-          <Button size="sm" variant="light" onPress={onReset} className="drawer-quiet-button">Clear</Button>
+          <Button size="sm" variant="secondary" onPress={openPicker} className="drawer-secondary-button">Choose another file</Button>
+          <Button size="sm" variant="ghost" onPress={onReset} className="drawer-quiet-button">Clear</Button>
         </div>
         {fileInput}
         {urlField}
@@ -166,7 +167,7 @@ export default function UploadPanel({ status, meta, error, parsingFileName, onFi
         <span>Drop a NetCDF file</span>
         <small>.nc · .nc4 · .netcdf</small>
       </label>
-      <Button fullWidth color="warning" variant="solid" onPress={openPicker} className="drawer-primary-button">Choose file</Button>
+      <GlassButton material="tinted" size="lg" pull={false} onClick={openPicker} className="drawer-primary-button rounded-xl" icon={<i className="ti ti-upload" aria-hidden="true" />} iconPosition="start">Choose file</GlassButton>
       <div className="dataset-or" role="separator" aria-label="or">or</div>
       {urlField}
       <p className="dataset-helper">Expected latitude/longitude coordinates and a numeric field.</p>
@@ -176,7 +177,10 @@ export default function UploadPanel({ status, meta, error, parsingFileName, onFi
 
 function DatasetUrlField({ id, url, error, onChange, onSubmit, onPaste }) {
   return (
-    <div className="dataset-url">
+    <form className="dataset-url" noValidate onSubmit={(event) => {
+      event.preventDefault()
+      onSubmit(url)
+    }}>
       <label htmlFor={id}>Paste a file URL</label>
       <div className="dataset-url__row">
         <input
@@ -191,17 +195,11 @@ function DatasetUrlField({ id, url, error, onChange, onSubmit, onPaste }) {
           aria-describedby={error ? `${id}-error` : undefined}
           onChange={(event) => onChange(event.target.value)}
           onPaste={onPaste}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') {
-              event.preventDefault()
-              onSubmit(event.currentTarget.value)
-            }
-          }}
         />
-        <Button variant="light" onPress={() => onSubmit(url)} className="drawer-secondary-button">Load</Button>
+        <button type="submit" className="drawer-secondary-button">Load <i className="ti ti-arrow-right" aria-hidden="true" /></button>
       </div>
       {error ? <p id={`${id}-error`} className="dataset-url__error">{error}</p> : null}
-    </div>
+    </form>
   )
 }
 
