@@ -557,3 +557,36 @@ button:disabled { cursor: not-allowed; }
   .command-drawer__content { animation: none !important; }
   .command-rail__item, .command-rail__icon, .dataset-dropzone, .drawer-primary-button::after, .drawer-secondary-button, .dataorbit-switch .switch__thumb { transition: none; }
 }
+
+/* Scientific inspection tools share the existing drawer and keyboard focus styles. */
+.inspector { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--do-line-strong); }
+.inspector h3 { margin: 0 0 10px; font-size: 17px; font-weight: 600; }
+.inspector h4 { margin: 22px 0 10px; font-size: 13px; font-weight: 600; }
+.inspector h4 span { color: var(--do-ink-muted); }
+.inspector-search, .coordinate-fields label { display: flex; flex-direction: column; gap: 7px; color: var(--do-ink-muted); font-size: 12px; }
+.inspector-search input, .inspector-search select, .coordinate-fields input { width: 100%; min-width: 0; min-height: 42px; padding: 9px 10px; border: 1px solid var(--do-control-line); border-radius: 9px; background: var(--do-field); color: var(--do-ink); font-family: var(--do-font-mono); font-size: 12px; }
+.inspector-search select option { background: var(--do-bg); }
+.variable-list { margin: 12px 0; }
+.variable-card { margin: 8px 0; padding: 10px; border: 1px solid var(--do-line); border-radius: 10px; background: var(--do-field); overflow-wrap: anywhere; }
+.variable-card summary { min-height: 30px; cursor: pointer; font-size: 12px; }
+.variable-card summary strong { font-family: var(--do-font-mono); }
+.variable-card summary span { display: block; margin: 5px 0 0 14px; color: var(--do-accent-soft); font-size: 10px; }
+.variable-card p { margin: 9px 0; color: var(--do-ink-muted); font-size: 12px; line-height: 1.5; }
+.variable-card .drawer-secondary-button { min-height: 36px; font-size: 12px; }
+.attribute-list { margin: 12px 0 0; font-size: 11px; }
+.attribute-list > div { padding: 7px 0; border-top: 1px solid var(--do-line); }
+.attribute-list dt { color: var(--do-ink-subtle); font-family: var(--do-font-mono); }
+.attribute-list dd { margin: 5px 0 0; color: var(--do-ink); white-space: pre-wrap; }
+.slice-list { margin: 0; padding-left: 16px; color: var(--do-ink-muted); font-family: var(--do-font-mono); font-size: 11px; line-height: 1.8; overflow-wrap: anywhere; }
+.mono { font-family: var(--do-font-mono); }
+.coordinate-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 12px 0; }
+.control-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.value-controls { padding-bottom: 12px; }
+.point-value { display: flex; flex-direction: column; gap: 7px; padding: 20px 0; overflow-wrap: anywhere; }
+.point-value small { color: var(--do-ink-muted); font-size: 12px; }
+.point-value strong { color: var(--do-accent-soft); font-family: var(--do-font-mono); font-size: 32px; font-weight: 500; }
+.point-value span { color: var(--do-ink-muted); font-size: 13px; }
+.inspection-empty { padding: 24px 0; color: var(--do-ink-subtle); font-size: 13px; line-height: 1.6; }
+.inspector .dataset-readout__item, .point-inspector .dataset-readout__item { flex-wrap: wrap; gap: 5px 12px; }
+.inspector .dataset-readout__item dd, .point-inspector .dataset-readout__item dd { overflow-wrap: anywhere; }
+@media (max-width: 1023px) { .command-rail { grid-template-columns: repeat(6, minmax(0, 1fr)); } }

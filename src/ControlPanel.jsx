@@ -3,10 +3,11 @@ import { Slider, Switch } from '@heroui/react'
 const GROUPS = [
   { id: 'resolution', label: 'Resolution', summary: (props) => `${Math.round(props.maxPoints / 1000)}k points` },
   { id: 'surface', label: 'Surface', summary: (props) => `${props.radius.toFixed(1)}px · ${props.noSmoothing ? 'raw' : 'adaptive'}` },
-  { id: 'layer', label: 'Layer', summary: (props) => `${props.intensity.toFixed(2)} · ${props.opacity}%` },
+  { id: 'layer', label: 'Layer', summary: (props) => `${props.opacity}% opacity` },
 ]
 
 export default function ControlPanel({
+  renderMode = 'values',
   radius,
   detailBoost,
   maxPoints,
@@ -32,7 +33,7 @@ export default function ControlPanel({
 
   return (
     <div className="adjust-panel">
-      {GROUPS.map((group) => {
+      {GROUPS.filter(group => group.id !== 'surface' || renderMode === 'density').map((group) => {
         const isOpen = openDisclosure === group.id
         return (
           <section key={group.id} className={`adjust-group ${isOpen ? 'is-open' : ''}`}>
@@ -71,7 +72,7 @@ export default function ControlPanel({
                 ) : null}
                 {group.id === 'layer' ? (
                   <>
-                    <SliderRow label="Intensity" min={0.1} max={4} step={0.02} value={intensity} onChange={(value) => onChange('intensity', value)} fmt={(value) => value.toFixed(2)} endpoints={['0.1', '4']} />
+                    {renderMode === 'density' ? <SliderRow label="Intensity" min={0.1} max={4} step={0.02} value={intensity} onChange={(value) => onChange('intensity', value)} fmt={(value) => value.toFixed(2)} endpoints={['0.1', '4']} /> : null}
                     <SliderRow label="Layer opacity" min={10} max={100} step={1} value={opacity} onChange={(value) => onChange('opacity', value)} fmt={(value) => Math.round(value)} unit="%" endpoints={['10%', '100%']} />
                     <SliderRow label="Boundary opacity" min={0} max={100} step={1} value={boundaryOpacity} onChange={(value) => onChange('boundaryOpacity', value)} fmt={(value) => Math.round(value)} unit="%" endpoints={['0%', '100%']} />
                   </>

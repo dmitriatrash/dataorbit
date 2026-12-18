@@ -1,49 +1,17 @@
-import { TICK_VALUES, TICK_COLORS } from './heatmapColors'
+import { VALUE_COLORS, formatValue } from './dataset'
+import { TICK_COLORS } from './heatmapColors'
 
-const MOBILE_TICKS = [0, 250, 500]
-
-export default function Legend({ meta }) {
+export default function Legend({ meta, renderMode = 'values', colorRange }) {
   if (!meta) return null
-
-  const title = meta.varName || 'Source field'
-  const units = meta.units && meta.units !== '—' ? meta.units : ''
-  const isConstant = meta.minValue === meta.maxValue
-  const ticks = isConstant ? [0] : TICK_VALUES
-
-  return (
-    <section className="source-legend" aria-label="Source value legend">
-      <div className="source-legend__heading">
-        <div>
-          <strong>{title}{units ? <span> · {units}</span> : null}</strong>
-          <small>Source values</small>
-        </div>
-        <span className="source-legend__range">{formatValue(meta.minValue)} — {formatValue(meta.maxValue)}</span>
-      </div>
-      <div className="source-legend__ramp" aria-hidden="true">
-        {TICK_COLORS.map((color, index) => <span key={`${color}-${index}`} style={{ backgroundColor: color }} />)}
-      </div>
-      <div className="source-legend__ticks source-legend__ticks--desktop">
-        {ticks.map((weight) => <span key={weight}>{formatTick(weight, meta)}</span>)}
-      </div>
-      <div className="source-legend__ticks source-legend__ticks--mobile">
-        {MOBILE_TICKS.map((weight) => <span key={weight}>{formatTick(weight, meta)}</span>)}
-      </div>
-      <div className="source-legend__footer">
-        <span>{isConstant ? 'Constant source range' : 'Colors are normalized from the file minimum → maximum.'}</span>
-        <span>Render weight 0–500</span>
-      </div>
-    </section>
-  )
-}
-
-function formatTick(weight, meta) {
-  if (meta.minValue === meta.maxValue) return formatValue(meta.minValue)
-  return formatValue(meta.minValue + (weight / 500) * (meta.maxValue - meta.minValue))
-}
-
-function formatValue(value) {
-  if (!Number.isFinite(value)) return '—'
-  const absolute = Math.abs(value)
-  if ((absolute > 0 && absolute < 0.001) || absolute >= 100000) return value.toExponential(3)
-  return value.toPrecision(4)
+  const density = renderMode === 'density'
+  const [min, max] = colorRange || [meta.minValue, meta.maxValue]
+  const constant = min === max
+  const colors = density ? TICK_COLORS : constant ? [VALUE_COLORS[2], VALUE_COLORS[2]] : VALUE_COLORS
+  const ticks = density ? ['Low', 'Relative density', 'High'] : constant ? [formatValue(min)] : [min, min / 2 + max / 2, max].map(formatValue)
+  return <section className="source-legend" aria-label={density ? 'Relative density legend' : 'Source value legend'}>
+    <div className="source-legend__heading"><div><strong>{meta.varName}{!density && meta.units !== '—' ? <span> · {meta.units}</span> : null}</strong><small>{density ? 'Exploratory heatmap · not physical values' : 'Quantitative · source point values'}</small></div></div>
+    <div className="source-legend__ramp" aria-hidden="true" style={{ background: `linear-gradient(to right, ${colors.join(', ')})` }} />
+    <div className="source-legend__ticks">{ticks.map((tick, i) => <span key={i}>{tick}</span>)}</div>
+    <div className="source-legend__footer"><span>{density ? 'Colors change with smoothing, overlap, and intensity.' : `${constant ? 'Constant field. ' : ''}Missing values omitted. ${meta.subsampled ? 'Map subsampled; inspection uses the full grid.' : 'No smoothing or interpolation.'}`}</span></div>
+  </section>
 }

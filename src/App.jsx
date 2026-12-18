@@ -3,14 +3,16 @@ import GlobeMap from './GlobeMap'
 import CommandDrawer from './CommandDrawer'
 import Legend from './Legend'
 import { useNetCDF } from './useNetCDF'
+import { findNearestSample } from './dataset'
 
 const DEFAULT_CONTROLS = {
+  renderMode: 'values',
   radius: 18,
   detailBoost: 0.35,
   maxPoints: 45_000,
   noSmoothing: false,
   intensity: 0.8,
-  opacity: 88,
+  opacity: 100,
   boundaryOpacity: 100,
 }
 
@@ -20,16 +22,28 @@ function controlsReducer(state, { key, value }) {
 
 export default function App() {
   const [controls, dispatch] = useReducer(controlsReducer, DEFAULT_CONTROLS)
-  const { status, geojson, meta, error, parsingFileName, parse, selectVariable, reset } = useNetCDF({
+  const { status, dataset, geojson, meta, error, parsingFileName, parse, selectVariable, reset } = useNetCDF({
     maxHeatmapFeatures: controls.maxPoints,
   })
+  const [inspection, setInspection] = useState(null)
+  const [customRange, setCustomRange] = useState(null)
+  const point = inspection && dataset && inspection.datasetId === dataset.id ? inspection.point : null
+  const range = customRange && dataset && customRange.datasetId === dataset.id ? customRange.range : null
+  const colorRange = range || [meta?.minValue ?? 0, meta?.maxValue ?? 1]
   const [basemap, setBasemap] = useState('dark')
   const [viewMode, setViewMode] = useState('globe')
   const [showNaStateBorders, setShowNaStateBorders] = useState(false)
   const [isDrawerOpen, setIsDrawerOpen] = useState(true)
   const [activeDestination, setActiveDestination] = useState('dataset')
-  const [openDisclosure, setOpenDisclosure] = useState('surface')
+  const [openDisclosure, setOpenDisclosure] = useState('resolution')
   const [mapResetSignal, setMapResetSignal] = useState(0)
+
+  const inspectPoint = useCallback((lon, lat) => {
+    if (!dataset) return
+    setInspection({ datasetId: dataset.id, point: findNearestSample(dataset, lon, lat) })
+    setActiveDestination('inspect')
+    setIsDrawerOpen(true)
+  }, [dataset])
 
   const resetMapView = useCallback(() => {
     setMapResetSignal((signal) => signal + 1)
@@ -47,6 +61,11 @@ export default function App() {
     <div className="dataorbit-app">
       <GlobeMap
         geojson={geojson}
+        renderMode={controls.renderMode}
+        colorRange={colorRange}
+        sourceRange={[meta?.minValue ?? 0, meta?.maxValue ?? 1]}
+        point={point}
+        onInspect={inspectPoint}
         radius={controls.radius}
         detailBoost={controls.detailBoost}
         noSmoothing={controls.noSmoothing}
@@ -85,9 +104,15 @@ export default function App() {
         </div>
       ) : null}
 
-      <Legend meta={meta} />
+      <Legend meta={meta} renderMode={controls.renderMode} colorRange={colorRange} />
 
       <CommandDrawer
+        dataset={dataset}
+        point={point}
+        onInspect={inspectPoint}
+        onClearInspection={() => setInspection(null)}
+        range={range}
+        onRangeChange={range => setCustomRange(range ? { datasetId: dataset.id, range } : null)}
         status={status}
         meta={meta}
         error={error}

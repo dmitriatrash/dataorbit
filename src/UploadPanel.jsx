@@ -115,7 +115,7 @@ export default function UploadPanel({ status, meta, error, parsingFileName, onFi
           <Readout label="Points" value={meta.subsampled ? `${meta.pointCount.toLocaleString()} / ${meta.gridCellCount?.toLocaleString() ?? '—'}` : meta.pointCount.toLocaleString()} />
         </dl>
         {meta.layerMode === 'grid' && meta.gridSize ? (
-          <p className="dataset-note dataset-note--success">Model grid {meta.gridSize.ny} × {meta.gridSize.nx}. Heatmap uses cell-centered samples.</p>
+          <p className="dataset-note dataset-note--success">Model grid {meta.gridSize.ny} × {meta.gridSize.nx}. Map uses source point samples.</p>
         ) : null}
         {meta.subsampled && meta.gridCellCount != null && meta.subsampleStride != null ? (
           <p className="dataset-note dataset-note--warning">A {meta.subsampleStride}-cell stride keeps rendering within the {meta.maxHeatmapFeatures?.toLocaleString() ?? 'current'} point budget.</p>

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useCallback, useLayoutEffect } from 'react'
 import maplibregl from 'maplibre-gl'
-import { HEATMAP_COLOR_EXPR, HEATMAP_WEIGHT_EXPR, getHeatmapRadiusAtZoom } from './heatmapColors'
+import { HEATMAP_COLOR_EXPR, getHeatmapRadiusAtZoom } from './heatmapColors'
 import { BASEMAPS, boundaryOutlineColor, naStateLineColor } from './basemaps'
 import {
   NA_ADMIN1_SOURCE_ID,
@@ -8,6 +8,7 @@ import {
   NATURAL_EARTH_ADMIN1_GEOJSON,
   NA_ADMIN1_FILTER,
 } from './naStateBoundaries'
+import { valueColorExpression } from './dataset'
 import { DEFAULT_MAP_VIEW } from './mapViewDefaults'
 
 const SOURCE_ID = 'nc-data'
@@ -18,6 +19,11 @@ const EMPTY_FC = { type:'FeatureCollection', features:[] }
 
 export default function GlobeMap({
   geojson,
+  renderMode = 'values',
+  colorRange = [0, 1],
+  sourceRange = [0, 1],
+  point,
+  onInspect,
   radius,
   detailBoost,
   noSmoothing = false,
@@ -35,16 +41,18 @@ export default function GlobeMap({
   const containerRef = useRef(null)
   const mapRef       = useRef(null)
   const loadedRef    = useRef(false)
+  const inspectionRef = useRef(onInspect)
   const onMapReadyRef = useRef(onMapReady)
-  const paintRef = useRef({ radius, detailBoost, noSmoothing, intensity, opacity, boundaryOpacity, basemap })
+  const paintRef = useRef({ radius, detailBoost, noSmoothing, intensity, opacity, boundaryOpacity, basemap, renderMode, colorRange, sourceRange })
   const viewRef       = useRef({ basemap, viewMode, showNaStateBorders })
   const gridRef       = useRef(gridMetrics)
   useLayoutEffect(() => {
+    inspectionRef.current = onInspect
     onMapReadyRef.current = onMapReady
-    paintRef.current = { radius, detailBoost, noSmoothing, intensity, opacity, boundaryOpacity, basemap }
+    paintRef.current = { radius, detailBoost, noSmoothing, intensity, opacity, boundaryOpacity, basemap, renderMode, colorRange, sourceRange }
     viewRef.current = { basemap, viewMode, showNaStateBorders }
     gridRef.current = gridMetrics
-  }, [radius, detailBoost, noSmoothing, intensity, opacity, boundaryOpacity, basemap, viewMode, showNaStateBorders, gridMetrics, onMapReady])
+  }, [radius, detailBoost, noSmoothing, intensity, opacity, boundaryOpacity, basemap, viewMode, showNaStateBorders, gridMetrics, onMapReady, onInspect, renderMode, colorRange, sourceRange])
 
   const computeGridMinRadius = useCallback((map, detail) => {
     const metrics = gridRef.current
@@ -79,6 +87,12 @@ export default function GlobeMap({
     const p = paintRef.current
     const op = p.boundaryOpacity / 100
     const outline = boundaryOutlineColor(p.basemap, op)
+    map.setLayoutProperty(LAYER_ID, 'visibility', p.renderMode === 'density' ? 'visible' : 'none')
+    map.setLayoutProperty('nc-values', 'visibility', p.renderMode === 'values' ? 'visible' : 'none')
+    map.setPaintProperty('nc-values', 'circle-color', valueColorExpression(...p.colorRange))
+    map.setPaintProperty('nc-values', 'circle-opacity', p.opacity / 100)
+    const [lo, hi] = p.sourceRange
+    map.setPaintProperty(LAYER_ID, 'heatmap-weight', lo === hi ? 1 : ['interpolate', ['linear'], ['get', 'value'], lo, 0.05, hi, 1])
     map.setPaintProperty(LAYER_ID, 'heatmap-radius',    computeRadiusAtZoom(map))
     map.setPaintProperty(LAYER_ID, 'heatmap-intensity', p.intensity)
     map.setPaintProperty(LAYER_ID, 'heatmap-opacity',   p.opacity / 100)
@@ -138,6 +152,7 @@ export default function GlobeMap({
             type: 'geojson',
             data: EMPTY_FC,
           },
+          'nc-selection': { type: 'geojson', data: EMPTY_FC },
           [NA_ADMIN1_SOURCE_ID]: {
             type: 'geojson',
             data: NATURAL_EARTH_ADMIN1_GEOJSON,
@@ -153,7 +168,7 @@ export default function GlobeMap({
             source: SOURCE_ID,
             maxzoom: 12,
             paint: {
-              'heatmap-weight':     HEATMAP_WEIGHT_EXPR,
+              'heatmap-weight':     1,
               'heatmap-intensity':  intensity,
               'heatmap-radius':     getHeatmapRadiusAtZoom(radius, detailBoost, DEFAULT_MAP_VIEW.zoom, { noSmoothing }),
               'heatmap-opacity':    opacity / 100,
@@ -161,6 +176,8 @@ export default function GlobeMap({
             },
           },
 
+          { id: 'nc-values', type: 'circle', source: SOURCE_ID, paint: { 'circle-radius': 3, 'circle-color': valueColorExpression(...colorRange), 'circle-opacity': opacity / 100, 'circle-stroke-width': 0, 'circle-blur': 0 } },
+          { id: 'nc-selected-point', type: 'circle', source: 'nc-selection', paint: { 'circle-radius': 9, 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 2 } },
           {
             id: 'country-border',
             type: 'fill',
@@ -208,6 +225,11 @@ export default function GlobeMap({
       onMapReadyRef.current?.(map)
     })
 
+    map.on('click', event => {
+      const lon = ((event.lngLat.lng + 180) % 360 + 360) % 360 - 180
+      inspectionRef.current?.(lon, event.lngLat.lat)
+    })
+    map.getCanvas().setAttribute('aria-label', 'Scientific data map. Use the Inspect panel to inspect values by keyboard.')
     mapRef.current = map
     return () => {
       onMapReadyRef.current?.(null)
@@ -234,7 +256,17 @@ export default function GlobeMap({
     } else {
       map.once('load', updateData)
     }
+    return () => map.off('load', updateData)
   }, [updateData])
+
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map) return
+    const update = () => map.getSource('nc-selection')?.setData(point ? { type: 'FeatureCollection', features: [{ type: 'Feature', geometry: { type: 'Point', coordinates: point.coordinates }, properties: {} }] } : EMPTY_FC)
+    if (loadedRef.current) update()
+    else map.once('load', update)
+    return () => map.off('load', update)
+  }, [point])
 
   // ── Basemap tiles + background ─────────────────────────────────────────────
   useEffect(() => {
@@ -255,7 +287,7 @@ export default function GlobeMap({
     const map = mapRef.current
     if (!map || !loadedRef.current) return
     applyHeatAndBoundary(map)
-  }, [radius, detailBoost, noSmoothing, intensity, opacity, boundaryOpacity, basemap, applyHeatAndBoundary])
+  }, [radius, detailBoost, noSmoothing, intensity, opacity, boundaryOpacity, basemap, renderMode, colorRange, sourceRange, applyHeatAndBoundary])
 
   // ── Keep heatmap radius in sync with zoom ─────────────────────────────────
   useEffect(() => {

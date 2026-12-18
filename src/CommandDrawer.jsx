@@ -3,14 +3,19 @@ import UploadPanel from './UploadPanel'
 import MapViewControls from './MapViewControls'
 import ControlPanel from './ControlPanel'
 import { BASEMAPS } from './basemaps'
+import DatasetInspector from './DatasetInspector'
+import PointInspector from './PointInspector'
+import ValueControls from './ValueControls'
 
 const DESTINATIONS = [
   { id: 'dataset', label: 'Dataset', icon: 'database' },
+  { id: 'inspect', label: 'Inspect', icon: 'crosshair' },
   { id: 'map', label: 'Map', icon: 'map-2' },
   { id: 'adjust', label: 'Adjust', icon: 'adjustments-horizontal' },
 ]
 
 export default function CommandDrawer({
+  dataset, point, onInspect, onClearInspection, range, onRangeChange,
   status,
   meta,
   error,
@@ -87,6 +92,14 @@ export default function CommandDrawer({
                 onVariableChange={onVariableChange}
                 onReset={onResetDataset}
               />
+              {dataset ? <DatasetInspector key={meta.varName} dataset={dataset} onVariableChange={onVariableChange} /> : null}
+            </section>
+          )}
+
+          {activeDestination === 'inspect' && (
+            <section className="drawer-section" aria-labelledby="inspect-heading">
+              <div className="drawer-section__heading"><h2 id="inspect-heading">Point inspection</h2></div>
+              <PointInspector key={meta?.varName || 'empty'} dataset={dataset} point={point} onInspect={onInspect} onClear={onClearInspection} />
             </section>
           )}
 
@@ -114,6 +127,7 @@ export default function CommandDrawer({
                 <h2 id="adjust-heading">Rendering controls</h2>
                 <span className="drawer-section__value drawer-section__value--live">Live</span>
               </div>
+              {meta ? <ValueControls key={`${meta.fileName}:${meta.varName}`} meta={meta} renderMode={controls.renderMode} onModeChange={mode => onChange('renderMode', mode)} range={range} onRangeChange={onRangeChange} /> : null}
               <ControlPanel
                 {...controls}
                 layerMode={meta?.layerMode}
